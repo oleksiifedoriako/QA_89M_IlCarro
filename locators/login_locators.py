@@ -12,11 +12,14 @@
   4) поле Password;
   5) кнопка "Y'alla!" (пока поля пустые - она disabled).
 Локаторы шагов 6-8 (диалог "Logged in success", кнопка "Ok", ссылка "Logout")
-появляются только ПОСЛЕ успешного входа, поэтому они записаны константами
-и проверяются вручную (см. отчёт HW_30.11.2026.md в QA_89M_Homeworks).
+появляются только ПОСЛЕ успешного входа, поэтому они записаны константами.
+01.12.2026 они проверены вручную после настоящего входа на https://ilcarro.web.app/
+(см. отчёт HW_30.11.2026.md в QA_89M_Homeworks).
 
 Запуск:  python locators/login_locators.py
 """
+import sys
+
 # webdriver - модуль для управления браузером
 from selenium import webdriver
 # By - стратегии поиска: By.ID, By.CSS_SELECTOR, By.XPATH...
@@ -30,9 +33,9 @@ from selenium.common.exceptions import TimeoutException
 # ----------------------------------------------------------------------
 # Адреса сайта
 # ----------------------------------------------------------------------
-# Основной адрес IlCarro. На 30.11.2026 он отвечал "509 Quota Exceeded"
-# (у бесплатного хостинга Firebase закончилась квота), поэтому есть
-# запасной адрес - копия того же приложения.
+# Основной адрес IlCarro. 30.11.2026 он отвечал "509 Quota Exceeded"
+# (у бесплатного хостинга Firebase закончилась квота), 01.12.2026 снова заработал.
+# На случай повторения есть запасной адрес - копия того же приложения.
 SITE_URLS = [
     "https://ilcarro.web.app/",
     "https://ilcarro-1578153671498.web.app/",
@@ -70,14 +73,22 @@ YALLA_BUTTON = (By.CSS_SELECTOR, "button[type='submit']")
 
 # Шаг 6. Диалог после входа: <div class="dialog-container">
 #          <h1 class="title">Logged in</h1> <h2 class="message">Logged in success</h2>
-# (Angular Material открывает его внутри <mat-dialog-container>)
+# (Angular Material открывает его внутри <mat-dialog-container>).
+# После регистрации (Sign up) окно то же, но тексты другие:
+# "Registered" / "You are logged in success".
 SUCCESS_MESSAGE = (By.CSS_SELECTOR, "div.dialog-container h2.message")
 
-# Шаг 7. Кнопка "Ok" в диалоге: <button class="positive-button">Ok</button>
+# Шаг 7. Кнопка "Ok" в диалоге: <button class="positive-button" type="button">Ok</button>
 OK_BUTTON = (By.XPATH, "//button[normalize-space()='Ok']")
 
-# Шаг 8. Ссылка "Logout" в шапке (видна только залогиненному пользователю)
+# Шаг 8. Ссылка "Logout" в шапке (видна только залогиненному пользователю):
+# <a class="navigation-link" href="/logout?url=%2Fsearch"> Logout </a>
+# href, как и у "Log in", меняется, поэтому ищем по тексту
 LOGOUT_LINK = (By.XPATH, "//a[normalize-space()='Logout']")
+
+# Консоль Windows по умолчанию печатает в cp1252 и падает на русском тексте
+# (UnicodeEncodeError) - переключаем вывод на UTF-8
+sys.stdout.reconfigure(encoding="utf-8")
 
 driver = webdriver.Chrome()
 # Angular-приложение рисует страницу JavaScript-ом уже после загрузки HTML,
@@ -133,7 +144,7 @@ try:
     print("5. Submit button:", repr(yalla.text), "| enabled =", yalla.is_enabled())
 
     # Шаги 6-8 доступны только после входа - здесь просто выводим локаторы
-    print("6-8 (после входа, проверить вручную):")
+    print("6-8 (после входа, проверены вручную 01.12.2026):")
     for name, loc in [("Success message", SUCCESS_MESSAGE),
                       ("Ok button", OK_BUTTON),
                       ("Logout link", LOGOUT_LINK)]:
