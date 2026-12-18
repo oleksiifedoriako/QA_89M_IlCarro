@@ -5,10 +5,14 @@
 Локаторы перенесены из locators/login_locators.py (HW 30.11.2026). Импортировать
 тот файл нельзя: его код на уровне модуля сразу запускает браузер.
 """
+import logging
+
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 
 from pages.base_page import BasePage
+
+logger = logging.getLogger(__name__)
 
 
 class LoginPage(BasePage):
@@ -33,6 +37,7 @@ class LoginPage(BasePage):
 
     def open(self):
         """Открыть сайт и перейти на страницу входа по ссылке "Log in"."""
+        logger.info("Открываем страницу входа")
         self.driver.get(self.URL)
         self.click(self.LOGIN_LINK)
         # Angular меняет страницу без перезагрузки - ждём URL и заголовок
@@ -42,11 +47,12 @@ class LoginPage(BasePage):
             message="Нет заголовка 'Log in'",
         )
 
+    # secret=True: email и пароль не попадают в лог-файл
     def enter_email(self, email):
-        self.type_text(self.EMAIL_INPUT, email)
+        self.type_text(self.EMAIL_INPUT, email, secret=True)
 
     def enter_password(self, password):
-        self.type_text(self.PASSWORD_INPUT, password)
+        self.type_text(self.PASSWORD_INPUT, password, secret=True)
 
     def submit(self):
         # click() ждёт, пока кнопка перестанет быть disabled
@@ -54,6 +60,7 @@ class LoginPage(BasePage):
 
     def login(self, email, password):
         """Весь сценарий входа: заполнить форму и отправить её."""
+        logger.info("Вход в аккаунт")
         self.enter_email(email)
         self.enter_password(password)
         self.submit()

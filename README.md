@@ -11,6 +11,14 @@ Selenium (Python) project for IlCarro — car rental site <https://ilcarro.web.a
 - HW 02.12.2026: `LoginPage` (Page Object Model) and a positive login test that asserts
   the Logout link (the site's equivalent of "Sign out") is displayed.
   Code: [`pages/login_page.py`](pages/login_page.py), [`tests/test_login.py`](tests/test_login.py)
+- HW 17.12.2026: "Let the car work" (add car) Page Object and tests, logging to console and
+  file, Selenium Event Listener (`EventFiringWebDriver`), fixtures with session/module/class/function
+  scopes, automatic screenshots of failed tests. The site has no "delete car" feature in the UI.
+  Adding a car is currently blocked on the site itself: Google Places autocomplete for Location
+  does not load (Google Cloud billing), so the positive test is marked `xfail`.
+  Code: [`pages/add_car_page.py`](pages/add_car_page.py), [`models/car.py`](models/car.py),
+  [`tests/test_add_car.py`](tests/test_add_car.py), [`conftest.py`](conftest.py),
+  [`utils/logger_config.py`](utils/logger_config.py), [`utils/selenium_listener.py`](utils/selenium_listener.py)
 
 ## Run
 
@@ -26,4 +34,13 @@ without them the test is skipped:
 $env:ILCARRO_EMAIL = "<your email>"
 $env:ILCARRO_PASSWORD = "<your password>"
 python -m pytest tests/test_login.py -v
+```
+
+All tests (logs go to `logs/`, screenshots of failed tests to `screenshots/`;
+both folders are ignored by git). Tests that need an account are skipped without
+the environment variables above. `ILCARRO_HEADLESS=1` runs Chrome without a window:
+
+```powershell
+python -m pytest -v
+$env:ILCARRO_HEADLESS = "1"; python -m pytest tests/test_add_car.py -v
 ```

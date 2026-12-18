@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Test artifacts (logs and failure screenshots are created on every run)
+logs/
+screenshots/
