@@ -19,6 +19,12 @@ Selenium (Python) project for IlCarro — car rental site <https://ilcarro.web.a
   Code: [`pages/add_car_page.py`](pages/add_car_page.py), [`models/car.py`](models/car.py),
   [`tests/test_add_car.py`](tests/test_add_car.py), [`conftest.py`](conftest.py),
   [`utils/logger_config.py`](utils/logger_config.py), [`utils/selenium_listener.py`](utils/selenium_listener.py)
+- HW 30.12.2026: boundary values of the add car form and precise `xfail` (teacher feedback).
+  Year, Seats, Price, registration number and About are checked on both sides of each limit; required
+  fields are checked empty. Known site defects are `xfail` with their own reason, `raises` and
+  `strict=True`. The broken Google Places is recognised by its error window
+  (`GooglePlacesUnavailableError`), so other timeouts are no longer hidden.
+  Code: [`tests/test_add_car.py`](tests/test_add_car.py), [`pages/add_car_page.py`](pages/add_car_page.py)
 
 ## Run
 
@@ -42,5 +48,6 @@ the environment variables above. `ILCARRO_HEADLESS=1` runs Chrome without a wind
 
 ```powershell
 python -m pytest -v
+python -m pytest -v -rxXs   # with reasons of xfail / xpass / skip
 $env:ILCARRO_HEADLESS = "1"; python -m pytest tests/test_add_car.py -v
 ```

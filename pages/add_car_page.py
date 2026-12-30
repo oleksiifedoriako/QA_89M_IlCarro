@@ -24,6 +24,14 @@ from pages.base_page import BasePage
 logger = logging.getLogger(__name__)
 
 
+class GooglePlacesUnavailableError(Exception):
+    """Google вместо подсказок показал окно "This page can't load Google Maps correctly".
+
+    Отдельный класс нужен для xfail(raises=...): известная поломка сайта отличается
+    от любого другого таймаута (сломался локатор, не прошёл вход, нет диалога).
+    """
+
+
 class AddCarPage(BasePage):
     URL = "https://ilcarro.web.app/let-car-work"
 
@@ -34,6 +42,8 @@ class AddCarPage(BasePage):
     LOCATION_INPUT = (By.ID, "pickUpPlace")
     # Выпадающий список подсказок Google Places (создаёт скрипт Google в конце <body>)
     PLACE_SUGGESTION = (By.CSS_SELECTOR, ".pac-container .pac-item")
+    # Окно ошибки Google в том же контейнере: "This page can't load Google Maps correctly" + OK
+    PLACES_ERROR = (By.CSS_SELECTOR, ".pac-container .dismissButton")
     # Выбранный город показывается под полем Location
     ADDRESS_DATA = (By.CSS_SELECTOR, "div.address-data")
     MAKE_INPUT = (By.ID, "make")
@@ -72,10 +82,23 @@ class AddCarPage(BasePage):
         self.find_visible(self.MAKE_INPUT)
 
     def select_location(self, city):
-        """Ввести город и выбрать первую подсказку Google Places."""
+        """Ввести город и выбрать первую подсказку Google Places.
+
+        Если Google показал окно ошибки - GooglePlacesUnavailableError. Если не
+        появилось ни подсказок, ни окна - обычный TimeoutException.
+        """
         logger.info("Выбор локации: %s", city)
         self.type_text(self.LOCATION_INPUT, city)
-        # Подсказки появляются асинхронно (запрос к Google) - явное ожидание
+        # Ответ Google приходит асинхронно: ждём ЛИБО подсказку, ЛИБО окно ошибки
+        self.wait.until(
+            EC.any_of(
+                EC.visibility_of_element_located(self.PLACE_SUGGESTION),
+                EC.visibility_of_element_located(self.PLACES_ERROR),
+            ),
+            message="Google Places не показал ни подсказок, ни окна ошибки",
+        )
+        if self.driver.find_elements(*self.PLACES_ERROR):
+            raise GooglePlacesUnavailableError("This page can't load Google Maps correctly")
         self.click(self.PLACE_SUGGESTION)
         self.wait.until(
             lambda d: d.find_element(*self.ADDRESS_DATA).text.strip() != "",
@@ -114,6 +137,23 @@ class AddCarPage(BasePage):
 
     def is_submit_enabled(self):
         return self.is_enabled(self.SUBMIT_BUTTON)
+
+    def is_field_valid(self, field_id):
+        """Считает ли форма поле корректным.
+
+        Angular сам ставит полю класс ng-valid или ng-invalid. Submit для этого не
+        подходит: без Location он выключен всегда, даже если само поле заполнено верно.
+        """
+        classes = self.find_visible((By.ID, field_id)).get_attribute("class").split()
+        return "ng-valid" in classes
+
+    def get_field_value(self, field_id):
+        """Что реально оказалось в поле после ввода."""
+        return self.find_visible((By.ID, field_id)).get_attribute("value")
+
+    def has_field_error(self, field_id):
+        """Есть ли сейчас текст ошибки под полем (без ожидания)."""
+        return len(self.driver.find_elements(*self.field_error(field_id))) > 0
 
     def get_field_error(self, field_id):
         return self.get_text(self.field_error(field_id)).strip()
